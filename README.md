@@ -7,10 +7,10 @@ A web-based educational application that simulates CPU scheduling algorithms, vi
 ## Overview
 The simulator is intended for operating systems students and instructors. A user defines a set of processes, selects a scheduling algorithm, and runs the simulation step by step or to completion. The application shows which process holds the CPU at each time unit and reports the resulting performance metrics.
 
-Scheduling decisions are difficult to evaluate from definitions alone, because the effect of an algorithm depends on the workload. The simulator removes that difficulty by running the same workload through each algorithm and presenting the timelines and metrics side by side. It models scheduling with a virtual clock and does not execute real operating-system processes. It runs entirely in the browser, with no backend and no database.
+Its algorithms and metric formulas follow Operating Systems Lecture 6 (CPU Scheduling). The simulator models scheduling with a virtual clock and does not execute real operating-system processes. It runs entirely in the browser, with no backend and no database.
 
 ## Operating Systems Background
-A single CPU core can execute only one process at a time, while many processes may be ready to run. The CPU scheduler decides which ready process receives the CPU next. In this simulator a process moves through four states: it is **not yet arrived** until its arrival time, **ready** while it waits in the ready queue, **running** while it holds the CPU, and **completed** when its burst is finished. Input and output waiting is not modeled, so each process has a single CPU burst.
+A single CPU core can execute only one process at a time, while many processes may be ready to run. The CPU scheduler decides which ready process receives the CPU next. In this simulator a process is **not yet arrived** until its arrival time, **ready** while it waits in the ready queue, **running** while it holds the CPU, and **completed** when its burst is finished. Input and output waiting is not modeled, so each process has a single CPU burst.
 
 ```mermaid
 stateDiagram-v2
@@ -22,93 +22,64 @@ stateDiagram-v2
     Completed --> [*]
 ```
 
-A scheduling algorithm is **non-preemptive** if a running process keeps the CPU until it finishes, and **preemptive** if the scheduler may take the CPU away before then. Four algorithms are implemented. First Come, First Served (FCFS) runs processes in arrival order; it is simple, but a long process at the front delays every process behind it. Shortest Job First (SJF) runs the available process with the shortest burst, which minimizes average waiting time for non-preemptive scheduling but can delay long processes. Round Robin gives each process the CPU for at most one time quantum and then returns it to the end of the ready queue, which improves response time at the cost of more switches. Priority scheduling runs the available process with the highest priority, where a lower number means higher priority, and can delay low-priority processes.
+A scheduling algorithm is **non-preemptive** if a running process keeps the CPU until it finishes, and **preemptive** if the scheduler may take the CPU away earlier. First Come, First Served (FCFS) runs processes in arrival order; it is simple, but a long process at the front delays every process behind it. Shortest Job First (SJF) runs the available process with the shortest burst, which gives the lowest average waiting time among non-preemptive algorithms but can delay long processes. Priority scheduling runs the available process with the highest priority, where a lower number means higher priority, and can delay low-priority processes. Round Robin is preemptive: each process receives the CPU for at most one time quantum and then returns to the end of the ready queue, which improves response time for short and interactive work.
 
-Changing the running process is a **context switch**. In a real system the switch costs time because process state must be saved and restored, and no user work is done during it. The simulator models this cost as a configurable number of time units, which makes the overhead of preemptive scheduling visible.
+Algorithms are compared with the following metrics.
 
-| Metric | Definition | Meaning |
-|---|---|---|
-| Waiting time | Time spent in the ready queue | How long a process is delayed |
-| Turnaround time | Completion time − arrival time | Total time from arrival to finish |
-| Response time | First CPU start − arrival time | How soon a process first runs |
-| CPU utilization | Useful execution time ÷ elapsed time | Share of time spent on process work |
-| Throughput | Completed processes ÷ elapsed time | Rate of completion |
-| Context switches | Number of CPU context transitions | Scheduling overhead |
+| Metric | Formula |
+|---|---|
+| Turnaround Time (TAT) | Completion Time − Arrival Time |
+| Waiting Time (WT) | Turnaround Time − Burst Time |
+| Response Time (RT) | First CPU Time − Arrival Time |
+| Average Waiting Time | Sum(WT) / N |
+| CPU Utilization | Busy time ÷ elapsed time |
+| Throughput | Completed processes ÷ elapsed time |
+
+```mermaid
+flowchart LR
+    A["Arrival"] --> TAT
+    B["Burst"] --> WT
+    S["First CPU time"] --> RT
+    C["Completion"] --> TAT["Turnaround = Completion - Arrival"]
+    A --> RT["Response = First CPU - Arrival"]
+    TAT --> WT["Waiting = Turnaround - Burst"]
+    TAT --> AVG["Averages over N processes"]
+    WT --> AVG
+    RT --> AVG
+    C --> TP["Utilization and throughput<br/>from the timeline"]
+```
 
 ## Features
 | Area | Capability |
 |---|---|
-| Workload | Add, edit, and delete processes (arrival time, burst time, priority) with input validation |
-| Configuration | Algorithm selector, time quantum input (Round Robin only), context-switch cost input |
-| Execution | Run, pause, step, and reset controls; speed control (slow, normal, fast) |
-| Visualization | Gantt chart with time axis and highlighting of the running process |
-| Metrics | Per-process metrics table and aggregate metrics dashboard |
+| Workload | Inline process editor: add, edit, and delete processes with input validation |
+| Configuration | Algorithm selector; time quantum input (Round Robin only); the priority column is hidden when the selected algorithm does not use priority |
+| Execution | Run, Pause, Step, and Reset controls; speed control (Slow, Normal, Fast) |
+| Visualization | Gantt chart with a time axis and highlighting of the running process |
+| Per-process metrics | Table with Arrival, Burst, Start, Completion, Waiting, Turnaround, and Response |
+| Aggregate metrics | Dashboard with average WT, average TAT, average RT, CPU utilization, and throughput |
 | Comparison | Table that runs all four algorithms on the same workload |
 
 ## Architecture
-The project has three layers. Dependencies point downward only: the UI may use the engine and the domain, the engine may use the domain, and the domain uses nothing.
+The project has three layers. Dependencies point downward only.
 
-```ts
-+--------------------------------------------------------+
-| UI          src/ui/                                    |
-| React components, useSimulation hook                   |
-+---------------------------+----------------------------+
-                            | depends on
-+---------------------------v----------------------------+
-| Engine      src/engine/                                |
-| SimulationEngine, scheduling policies, timeline,       |
-| metrics                                                |
-+---------------------------+----------------------------+
-                            | depends on
-+---------------------------v----------------------------+
-| Domain      src/domain/                                |
-| Pure TypeScript types                                  |
-+--------------------------------------------------------+
+```mermaid
+flowchart TB
+    UI["UI - src/ui/<br/>React components, useSimulation hook"]
+    ENG["Engine - src/engine/<br/>SimulationEngine, policies, timeline, metrics"]
+    DOM["Domain - src/domain/<br/>Pure types"]
+    UI --> ENG
+    ENG --> DOM
+    UI --> DOM
 ```
 
 | Layer | Why it exists | May not depend on |
 |---|---|---|
-| Domain | Gives every layer one shared definition of processes, simulation state, timeline segments, and metrics. Contains types only, with no logic. | Engine, UI, React, any external package |
-| Engine | Holds all scheduling logic as pure TypeScript so it can be tested without a browser and reused without React. | UI, React |
-| UI | Presents state and collects input. The `useSimulation` hook owns an engine instance and exposes run, pause, step, and reset to components. | Scheduling logic; scheduling decisions are never made in this layer |
+| Domain | Gives every layer one shared definition of processes, simulation state, timeline segments, and metrics, using types only | Engine, UI, any external package |
+| Engine | Holds all scheduling logic as pure TypeScript so it can be tested and reused without React | UI, React |
+| UI | Presents state and collects input; the `useSimulation` hook owns an engine instance and exposes run, pause, step, and reset | Nothing is decided here; scheduling logic stays in the engine |
 
-The engine accepts a `ProcessInput[]` and a `SimulationConfig` and exposes the following interface.
-
-| Method | Purpose |
-|---|---|
-| `step()` | Advance the simulation by one time unit |
-| `runToCompletion()` | Run until all processes are completed |
-| `getState()` | Return the current simulation state |
-| `getMetrics()` | Return per-process and aggregate metrics |
-
-Each scheduling algorithm implements a common `SchedulingPolicy` interface, so the engine selects the next process without knowing which algorithm is active.
-
-### Layer Dependencies
-```mermaid
-flowchart TB
-    subgraph UI["UI Layer - src/ui/"]
-        C["React components"]
-        H["useSimulation hook"]
-    end
-    subgraph ENG["Engine Layer - src/engine/"]
-        SE["SimulationEngine"]
-        POL["Scheduling policies"]
-        TR["TimelineRecorder"]
-        CM["computeMetrics"]
-    end
-    subgraph DOM["Domain Layer - src/domain/"]
-        T["process - simulation - timeline - metrics types"]
-    end
-    C --> H
-    H --> SE
-    SE --> POL
-    SE --> TR
-    SE --> CM
-    SE --> T
-    POL --> T
-    TR --> T
-    CM --> T
-```
+The engine accepts a `ProcessInput[]` and a `SimulationConfig`, and exposes `step()`, `runToCompletion()`, `getState()`, and `getMetrics()`. Each algorithm implements a common `SchedulingPolicy` interface, so the engine does not depend on which algorithm is active.
 
 ### Engine Components
 ```mermaid
@@ -124,8 +95,8 @@ classDiagram
     }
     class FCFS
     class SJF
-    class RoundRobin
     class Priority
+    class RoundRobin
     class TimelineRecorder
     class computeMetrics {
         <<pure function>>
@@ -135,8 +106,8 @@ classDiagram
     SimulationEngine ..> computeMetrics : metrics from timeline
     SchedulingPolicy <|.. FCFS
     SchedulingPolicy <|.. SJF
-    SchedulingPolicy <|.. RoundRobin
     SchedulingPolicy <|.. Priority
+    SchedulingPolicy <|.. RoundRobin
 ```
 
 ### Runtime Interaction
@@ -149,13 +120,13 @@ sequenceDiagram
     participant Policy as SchedulingPolicy
     participant Rec as TimelineRecorder
 
-    User->>UI: Run / Step
-    UI->>Hook: run() / step()
+    User->>UI: Run or Step
+    UI->>Hook: run() or step()
     loop each time unit
         Hook->>Engine: step()
         Engine->>Policy: select next process
         Policy-->>Engine: chosen process
-        Engine->>Rec: record tick (run, idle, or switch)
+        Engine->>Rec: record tick (running or idle)
     end
     Hook->>Engine: getState(), getMetrics()
     Engine-->>Hook: state, timeline, metrics
@@ -166,9 +137,9 @@ sequenceDiagram
 ### Data Flow
 ```mermaid
 flowchart LR
-    E["Process editor<br/>ProcessInput[]"] --> CFG
-    S["Algorithm, quantum,<br/>context-switch cost<br/>SimulationConfig"] --> CFG
-    CFG(("Simulation<br/>setup")) --> ENG["SimulationEngine"]
+    E["Process editor<br/>ProcessInput[]"] --> CFG(("Simulation<br/>setup"))
+    S["Algorithm and quantum<br/>SimulationConfig"] --> CFG
+    CFG --> ENG["SimulationEngine"]
     ENG --> ST["State"]
     ENG --> TL["Timeline"]
     ENG --> MT["Metrics"]
@@ -178,17 +149,44 @@ flowchart LR
     MT --> AD["Aggregate dashboard"]
 ```
 
+### Configuration Rules
+```mermaid
+flowchart TD
+    SEL["Algorithm selector"] --> Q{"Algorithm?"}
+    Q -- FCFS --> F["Priority column hidden<br/>Quantum input hidden"]
+    Q -- SJF --> J["Priority column hidden<br/>Quantum input hidden"]
+    Q -- Priority --> P["Priority column shown<br/>Quantum input hidden"]
+    Q -- Round Robin --> R["Priority column hidden<br/>Quantum input shown"]
+```
+
+### Simulation Controls
+```mermaid
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Running : Run
+    Idle --> Idle : Step (advance one time unit)
+    Running --> Paused : Pause
+    Paused --> Running : Run
+    Paused --> Paused : Step
+    Running --> Finished : all processes completed
+    Paused --> Finished : all processes completed
+    Idle --> Idle : Reset
+    Running --> Idle : Reset
+    Paused --> Idle : Reset
+    Finished --> Idle : Reset
+```
+
 ### Algorithm Comparison Flow
 ```mermaid
 flowchart LR
     W["Same workload<br/>ProcessInput[]"] --> F["FCFS engine run"]
     W --> J["SJF engine run"]
-    W --> R["Round Robin engine run"]
     W --> P["Priority engine run"]
+    W --> R["Round Robin engine run"]
     F --> T["Comparison table"]
     J --> T
-    R --> T
     P --> T
+    R --> T
 ```
 
 ## Project Structure
@@ -201,7 +199,7 @@ flowchart LR
 │   │   ├── timeline.ts
 │   │   └── metrics.ts
 │   ├── engine/
-│   │   ├── SimulationEngine.ts        # state machine: step, run, state, metrics
+│   │   ├── SimulationEngine.ts        # step, runToCompletion, getState, getMetrics
 │   │   ├── policies/
 │   │   │   ├── SchedulingPolicy.ts    # policy interface
 │   │   │   ├── fcfs.ts
@@ -214,7 +212,7 @@ flowchart LR
 │   │       └── computeMetrics.ts      # pure metrics function
 │   └── ui/
 │       ├── useSimulation.ts           # hook that owns the engine instance
-│       └── ...                        # components: editor, controls, Gantt chart, metrics
+│       └── ...                        # components: editor, controls, Gantt chart, metrics, comparison
 ├── index.html
 ├── package.json
 ├── tsconfig.json
@@ -226,12 +224,11 @@ flowchart LR
 |---|---|
 | CPU model | Single core; one CPU burst per process |
 | Time | Integer time units only; no fractional values |
-| Tie-breaking | Ties on the algorithm's selection key are resolved by earlier arrival, then by input order |
 | Priority | Lower numerical value means higher priority |
+| Tie-breaking | Ties on the algorithm's selection key are resolved by earlier arrival, then by input order |
 | Preemption | Only Round Robin is preemptive, after the configured time quantum; FCFS, SJF, and Priority are non-preemptive |
 | Idle CPU | When no process is ready, the CPU is idle and each idle tick is recorded in the timeline |
-| Context switch | Cost is configurable in time units, is shown as its own segment in the timeline, and counts as non-useful time |
-| Metrics | Computed from the finished timeline; context-switch and idle time are excluded from useful execution time |
+| Metrics | Computed from the finished timeline using the formulas in the Operating Systems Background section |
 
 ```mermaid
 flowchart TD
@@ -240,34 +237,30 @@ flowchart TD
     C -- Yes --> D[Record idle tick]
     C -- No --> E{Next process<br/>must be selected?}
     E -- Yes --> F["Policy selects next process<br/>ties: earlier arrival, then input order"]
-    F --> G{Switching to a<br/>different process?}
-    G -- Yes --> H[Record context-switch time]
-    G -- No --> I
-    H --> I[Execute one time unit]
-    E -- No --> I
-    I --> J{Remaining burst = 0?}
-    J -- Yes --> K[Mark process completed]
-    J -- No --> L{Round Robin and<br/>quantum expired?}
-    L -- Yes --> M[Return process to ready queue]
-    L -- No --> N
-    K --> N[Advance virtual clock]
-    M --> N
-    D --> N
-    N --> O{All processes<br/>completed?}
-    O -- No --> A
-    O -- Yes --> P([Compute metrics])
+    E -- No --> G
+    F --> G[Execute one time unit]
+    G --> H{Remaining burst = 0?}
+    H -- Yes --> I[Mark process completed]
+    H -- No --> J{Round Robin and<br/>quantum expired?}
+    J -- Yes --> K[Return process to ready queue]
+    J -- No --> L
+    I --> L[Advance virtual clock]
+    K --> L
+    D --> L
+    L --> M{All processes<br/>completed?}
+    M -- No --> A
+    M -- Yes --> N([Compute metrics])
 ```
 
 ## Tech Stack
-| Technology | Purpose | Justification |
-|---|---|---|
-| React | UI library | Component model suits a state-driven view that re-renders on each simulation step |
-| TypeScript | Language | Static types make the domain model explicit and catch errors in the engine before runtime |
-| Vite | Build tool and dev server | Fast startup and a minimal configuration for a client-only application |
-| Bootstrap 5 | Layout and components | Provides responsive layout, tables, and form controls without custom CSS frameworks |
-| Bootstrap Icons | Icons | Matches Bootstrap and avoids a separate icon system |
-| Vitest | Test framework | Integrates with Vite configuration and runs TypeScript tests directly |
-| Git and GitHub | Version control | Change history and collaboration among the team members |
+| Technology | Justification |
+|---|---|
+| React | Component model suits a view that re-renders on every simulation step |
+| TypeScript | Static types make the domain model explicit and catch engine errors before runtime |
+| Vite | Minimal configuration and a fast development server for a client-only application |
+| Bootstrap 5 | Provides layout, tables, and form controls without custom CSS |
+| Vitest | Runs TypeScript tests directly and shares the Vite configuration |
+| Git and GitHub | Change history and collaboration among team members |
 
 ## Getting Started
 Node.js and npm must be installed.
@@ -294,12 +287,12 @@ npm run test
 | Component | Status |
 |---|---|
 | Domain types | Complete |
-| Engine with FCFS, SJF, Round Robin, and Priority | Complete |
+| Engine with FCFS, SJF, Priority, and Round Robin | Complete |
 | Timeline recorder and metrics computation | Complete |
 | `useSimulation` hook | Complete |
-| Process editor with validation | Complete |
-| Algorithm selector, time quantum, and context-switch cost inputs | Complete |
-| Run, pause, step, reset, and speed controls | Complete |
+| Inline process editor with validation | Complete |
+| Algorithm selector, time quantum input, and priority column auto-hide | Complete |
+| Run, Pause, Step, Reset, and speed controls | Complete |
 | Gantt chart with time axis and running-process highlight | Complete |
 | Per-process metrics table and aggregate dashboard | Complete |
 | Algorithm comparison table | Complete |
@@ -320,20 +313,20 @@ flowchart LR
     style H fill:#1f6f43,stroke:#2ea66a,color:#ffffff
     style U fill:#1f6f43,stroke:#2ea66a,color:#ffffff
     style V fill:#1f6f43,stroke:#2ea66a,color:#ffffff
-    style X fill:#1f6f43,stroke:#2ea66a,color:#ffffff
+    style X fill:#555555,stroke:#999999,color:#ffffff
 ```
 
 Green nodes are complete; the grey node is planned.
 
 ## Testing Strategy
-Tests are written with Vitest. The scheduling logic is pure TypeScript with no dependency on React, so tests call it directly with fixed inputs and compare the output to expected results. The same input always produces the same output, which makes the expected values checkable by hand.
+Tests are written with Vitest. The scheduling logic is pure TypeScript with no dependency on React, so tests call it directly with fixed inputs and compare the output to expected results. The same input always produces the same output, so expected values can be checked by hand against the lecture formulas.
 
 | Layer | What is tested | Why |
 |---|---|---|
-| Policies | Next-process selection for each algorithm, including tie-breaking and Round Robin rotation | Each algorithm is the part most likely to contain subtle ordering errors |
-| Engine | Step and run behavior, arrival handling, idle periods, context-switch cost, completion, single-process and equal-arrival workloads | The engine combines policies, the clock, and the timeline, so interaction errors appear here |
-| Metrics | `computeMetrics` is a pure function of the finished simulation and can be tested with fixed timelines | Metric definitions must match the formulas in this document; a dedicated suite is not listed in the current status |
-| UI | Not covered by automated tests | Behavior of the UI is limited to presentation, because scheduling decisions are made in the engine |
+| Policies | Next-process selection for each algorithm, including tie-breaking and Round Robin rotation | Ordering errors are the most likely defect in a scheduling algorithm |
+| Engine | Step and run behavior, arrival handling, idle periods, completion, single-process and equal-arrival workloads | The engine combines policies, the clock, and the timeline, so interaction errors appear here |
+| Metrics | `computeMetrics` is a pure function and can be tested with fixed timelines; no dedicated suite is listed in the current status | Results must match the lecture formulas |
+| UI | Not covered by automated tests | The UI only presents data; scheduling decisions are made in the engine |
 
 ```mermaid
 flowchart BT
@@ -342,21 +335,25 @@ flowchart BT
     M --> UI["UI<br/>presentation only"]
     style P fill:#1f6f43,stroke:#2ea66a,color:#ffffff
     style EN fill:#1f6f43,stroke:#2ea66a,color:#ffffff
-    style M fill:#1f6f43,stroke:#2ea66a,color:#ffffff
-    style UI fill:#1f6f43,stroke:#2ea66a,color:#ffffff
+    style M fill:#8a5a00,stroke:#d49a1a,color:#ffffff
+    style UI fill:#555555,stroke:#999999,color:#ffffff
 ```
+
+Green layers have tests, amber has no dedicated suite listed, and grey is not covered by automated tests.
 
 ## Design Decisions
 | Decision | Reasoning |
 |---|---|
-| Integer time units | Keeps the clock exact, avoids floating-point rounding in metrics, and makes expected values easy to verify by hand |
-| Single core, one burst per process | Isolates the scheduling decision; multi-core and I/O blocking would add concerns unrelated to the algorithms studied |
-| Policy interface | Each algorithm is a separate implementation behind one interface, so adding an algorithm does not change the engine |
-| Only Round Robin is preemptive | The four required algorithms are defined as non-preemptive except Round Robin; preemptive variants are listed as future work |
-| Context switch counted as non-useful time | Reflects real cost: the CPU is busy but no process makes progress, so utilization decreases as overhead increases |
+| Lecture as the specification | Algorithms and metric formulas follow Lecture 6, so results can be verified against course material |
+| Integer time units | Keeps the clock exact, avoids rounding in metrics, and makes expected values easy to verify by hand |
+| Single core, one burst per process | Isolates the scheduling decision; multi-core and I/O blocking are outside the lecture scope |
+| Only Round Robin is preemptive | Matches the four algorithms as presented; preemptive variants are listed as future work |
+| Waiting time derived from turnaround | Waiting Time = Turnaround Time − Burst Time, as defined in the lecture, so the two metrics stay consistent |
 | Tie-break by arrival, then input order | Gives a deterministic result for equal keys, so identical workloads always produce identical timelines |
+| Priority column hidden when unused | Avoids asking for input that the selected algorithm ignores |
 | Idle ticks recorded | Makes gaps between arrivals visible in the Gantt chart and keeps elapsed time consistent in utilization and throughput |
-| Engine independent of React | Allows the logic to be tested and reasoned about without rendering, and keeps the UI replaceable |
+| Policy interface | Each algorithm is a separate implementation behind one interface, so adding an algorithm does not change the engine |
+| Engine independent of React | Allows the logic to be tested without rendering and keeps the UI replaceable |
 
 ## License
 This project was developed as university coursework. All rights reserved by the authors. No part may be reproduced or distributed without their written permission.
