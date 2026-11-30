@@ -27,7 +27,6 @@ export function App() {
     reset,
     setAlgorithm,
     setTimeQuantum,
-    setContextSwitchCost,
     setSpeed,
     addProcess,
     updateProcess,
@@ -58,10 +57,10 @@ export function App() {
               disabled={configLocked}
               onAlgorithmChange={setAlgorithm}
               onTimeQuantumChange={setTimeQuantum}
-              onContextSwitchCostChange={setContextSwitchCost}
             />
             <ProcessTable
               processes={processes}
+              algorithm={config.algorithm}
               runningId={runningId}
               isLocked={configLocked}
               onAdd={addProcess}

@@ -9,7 +9,6 @@ interface GanttChartProps {
 const kinds = {
   run: { color: "var(--accent-primary)", label: "Running" },
   idle: { color: "var(--bg-elevated)", label: "Idle" },
-  switch: { color: "var(--accent-warning)", label: "Switch" },
 } as const;
 
 function tickStep(segmentCount: number): number {

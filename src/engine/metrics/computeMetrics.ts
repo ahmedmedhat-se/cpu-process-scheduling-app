@@ -5,24 +5,19 @@ import type { Timeline, TimelineKind } from "../../domain/timeline";
 interface ComputeMetricsInput {
   processes: ProcessRuntime[];
   timeline: Timeline;
-  contextSwitches: number;
-}
+};
 
 function sumDuration(timeline: Timeline, kind: TimelineKind): number {
   return timeline.entries
     .filter((entry) => entry.kind === kind)
     .reduce((total, entry) => total + (entry.endTime - entry.startTime), 0);
-}
+};
 
 function average(values: number[]): number {
   return values.length === 0 ? 0 : values.reduce((a, b) => a + b, 0) / values.length;
-}
+};
 
-export function computeMetrics({
-  processes,
-  timeline,
-  contextSwitches,
-}: ComputeMetricsInput): AggregateMetrics {
+export function computeMetrics({ processes, timeline }: ComputeMetricsInput): AggregateMetrics {
   const perProcess: ProcessMetrics[] = processes
     .filter(
       (process) =>
@@ -52,7 +47,6 @@ export function computeMetrics({
 
   const runTime = sumDuration(timeline, "run");
   const idleTime = sumDuration(timeline, "idle");
-  const switchTime = sumDuration(timeline, "switch");
 
   return {
     perProcess,
@@ -61,9 +55,7 @@ export function computeMetrics({
     averageResponseTime: average(perProcess.map((m) => m.responseTime)),
     cpuUtilization: totalTime === 0 ? 0 : runTime / totalTime,
     throughput: totalTime === 0 ? 0 : perProcess.length / totalTime,
-    contextSwitches,
     idleTime,
-    switchTime,
     totalTime,
   };
 };

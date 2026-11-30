@@ -5,7 +5,6 @@ interface AlgorithmSelectorProps {
   disabled?: boolean;
   onAlgorithmChange: (algorithm: AlgorithmKind) => void;
   onTimeQuantumChange: (quantum: number) => void;
-  onContextSwitchCostChange: (cost: number) => void;
 }
 
 const algorithms: { value: AlgorithmKind; label: string; description: string }[] = [
@@ -20,7 +19,6 @@ export function AlgorithmSelector({
   disabled = false,
   onAlgorithmChange,
   onTimeQuantumChange,
-  onContextSwitchCostChange,
 }: AlgorithmSelectorProps) {
   return (
     <div className="panel panel--controls">
@@ -54,26 +52,13 @@ export function AlgorithmSelector({
               id="quantum-input"
               type="number"
               min={1}
-              className="form-control form-control-dashboard mb-3"
+              className="form-control form-control-dashboard"
               value={config.timeQuantum ?? 2}
               disabled={disabled}
               onChange={(event) => onTimeQuantumChange(Math.max(1, Number(event.target.value)))}
             />
           </>
         )}
-
-        <label className="form-label-dashboard" htmlFor="switch-cost-input">
-          Context Switch Cost
-        </label>
-        <input
-          id="switch-cost-input"
-          type="number"
-          min={0}
-          className="form-control form-control-dashboard"
-          value={config.contextSwitchCost}
-          disabled={disabled}
-          onChange={(event) => onContextSwitchCostChange(Math.max(0, Number(event.target.value)))}
-        />
       </div>
     </div>
   );

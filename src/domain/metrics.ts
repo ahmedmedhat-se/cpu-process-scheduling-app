@@ -10,7 +10,7 @@ export interface ProcessMetrics {
   waitingTime: number;
   turnaroundTime: number;
   responseTime: number;
-}
+};
 
 export interface AggregateMetrics {
   perProcess: ProcessMetrics[];
@@ -19,8 +19,6 @@ export interface AggregateMetrics {
   averageResponseTime: number;
   cpuUtilization: number;
   throughput: number;
-  contextSwitches: number;
   idleTime: number;
-  switchTime: number;
   totalTime: number;
 };

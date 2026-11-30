@@ -13,7 +13,6 @@ const seedProcesses: ProcessInput[] = [
 
 const defaultConfig: SimulationConfig = {
   algorithm: "fcfs",
-  contextSwitchCost: 0,
   timeQuantum: 2,
 };
 
@@ -24,9 +23,7 @@ const emptyMetrics: AggregateMetrics = {
   averageResponseTime: 0,
   cpuUtilization: 0,
   throughput: 0,
-  contextSwitches: 0,
   idleTime: 0,
-  switchTime: 0,
   totalTime: 0,
 };
 
@@ -54,7 +51,6 @@ export interface UseSimulationResult {
   reset: () => void;
   setAlgorithm: (algorithm: AlgorithmKind) => void;
   setTimeQuantum: (quantum: number) => void;
-  setContextSwitchCost: (cost: number) => void;
   setSpeed: (speed: SimulationSpeed) => void;
   addProcess: () => void;
   updateProcess: (id: string, patch: Partial<Omit<ProcessInput, "id" | "name">>) => void;
@@ -177,15 +173,6 @@ export function useSimulation(): UseSimulationResult {
     [config, processes, rebuild]
   );
 
-  const setContextSwitchCost = useCallback(
-    (contextSwitchCost: number) => {
-      const nextConfig = { ...config, contextSwitchCost };
-      setConfig(nextConfig);
-      rebuild(processes, nextConfig);
-    },
-    [config, processes, rebuild]
-  );
-
   const setSpeed = useCallback((next: SimulationSpeed) => {
     setSpeedState(next);
   }, []);
@@ -250,7 +237,6 @@ export function useSimulation(): UseSimulationResult {
     reset,
     setAlgorithm,
     setTimeQuantum,
-    setContextSwitchCost,
     setSpeed,
     addProcess,
     updateProcess,

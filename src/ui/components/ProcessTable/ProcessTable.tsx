@@ -1,8 +1,10 @@
 import type { ProcessInput } from "../../../domain/process";
+import type { AlgorithmKind } from "../../../domain/simulation";
 import styles from "./ProcessTable.module.css";
 
 interface ProcessTableProps {
   processes: ProcessInput[];
+  algorithm: AlgorithmKind;
   selectedId?: string | null;
   runningId?: string | null;
   isLocked?: boolean;
@@ -14,6 +16,7 @@ interface ProcessTableProps {
 
 export function ProcessTable({
   processes,
+  algorithm,
   selectedId,
   runningId,
   isLocked = false,
@@ -22,6 +25,8 @@ export function ProcessTable({
   onUpdate,
   onRemove,
 }: ProcessTableProps) {
+  const showPriority = algorithm === "priority";
+
   const handleNumberChange = (
     id: string,
     field: "arrivalTime" | "burstTime" | "priority",
@@ -32,6 +37,8 @@ export function ProcessTable({
     if (Number.isNaN(parsed)) return;
     onUpdate?.(id, { [field]: Math.max(minimum, Math.floor(parsed)) });
   };
+
+  const columnCount = showPriority ? 5 : 4;
 
   return (
     <div className="panel panel--table">
@@ -57,14 +64,14 @@ export function ProcessTable({
                 <th>Process</th>
                 <th className="text-end">Arrival</th>
                 <th className="text-end">Burst</th>
-                <th className="text-end">Priority</th>
+                {showPriority && <th className="text-end">Priority</th>}
                 <th className="text-end" aria-label="Actions" />
               </tr>
             </thead>
             <tbody>
               {processes.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className={styles.emptyRow}>
+                  <td colSpan={columnCount} className={styles.emptyRow}>
                     No processes yet. Click <strong>Add</strong> to create one.
                   </td>
                 </tr>
@@ -117,19 +124,21 @@ export function ProcessTable({
                           }
                         />
                       </td>
-                      <td className="text-end">
-                        <input
-                          type="number"
-                          min={0}
-                          className={styles.cellInput}
-                          value={process.priority}
-                          disabled={isLocked}
-                          onClick={(e) => e.stopPropagation()}
-                          onChange={(e) =>
-                            handleNumberChange(process.id, "priority", e.target.value, 0)
-                          }
-                        />
-                      </td>
+                      {showPriority && (
+                        <td className="text-end">
+                          <input
+                            type="number"
+                            min={0}
+                            className={styles.cellInput}
+                            value={process.priority}
+                            disabled={isLocked}
+                            onClick={(e) => e.stopPropagation()}
+                            onChange={(e) =>
+                              handleNumberChange(process.id, "priority", e.target.value, 0)
+                            }
+                          />
+                        </td>
+                      )}
                       <td className="text-end">
                         <button
                           type="button"

@@ -27,7 +27,6 @@ function runComparison(processes: ProcessInput[], config: SimulationConfig): Row
   return algorithms.map(({ kind, label }) => {
     const engine = new SimulationEngine(processes, {
       algorithm: kind,
-      contextSwitchCost: config.contextSwitchCost,
       timeQuantum: kind === "rr" ? config.timeQuantum ?? 2 : undefined,
     });
     engine.runToCompletion();
@@ -52,7 +51,6 @@ export function ComparisonView({ processes, config }: ComparisonViewProps) {
                 <th className="text-end">Avg Wait</th>
                 <th className="text-end">Avg Turn</th>
                 <th className="text-end">CPU %</th>
-                <th className="text-end">Switches</th>
               </tr>
             </thead>
             <tbody>
@@ -69,7 +67,6 @@ export function ComparisonView({ processes, config }: ComparisonViewProps) {
                     <td className="text-end">{row.metrics.averageWaitingTime.toFixed(2)}</td>
                     <td className="text-end">{row.metrics.averageTurnaroundTime.toFixed(2)}</td>
                     <td className="text-end">{(row.metrics.cpuUtilization * 100).toFixed(1)}</td>
-                    <td className="text-end">{row.metrics.contextSwitches}</td>
                   </tr>
                 );
               })}

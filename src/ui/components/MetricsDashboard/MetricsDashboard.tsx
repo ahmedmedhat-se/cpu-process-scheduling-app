@@ -11,7 +11,6 @@ const items = [
   { key: "response", label: "Avg Response", icon: "bi-lightning" },
   { key: "utilization", label: "CPU Utilization", icon: "bi-cpu" },
   { key: "throughput", label: "Throughput", icon: "bi-speedometer2" },
-  { key: "switches", label: "Context Switches", icon: "bi-shuffle" },
 ] as const;
 
 export function MetricsDashboard({ metrics }: MetricsDashboardProps) {
@@ -21,7 +20,6 @@ export function MetricsDashboard({ metrics }: MetricsDashboardProps) {
     response: metrics.averageResponseTime.toFixed(2),
     utilization: `${(metrics.cpuUtilization * 100).toFixed(1)}%`,
     throughput: metrics.throughput.toFixed(2),
-    switches: metrics.contextSwitches.toString(),
   };
 
   return (
@@ -44,4 +42,4 @@ export function MetricsDashboard({ metrics }: MetricsDashboardProps) {
       </div>
     </div>
   );
-}
+};
