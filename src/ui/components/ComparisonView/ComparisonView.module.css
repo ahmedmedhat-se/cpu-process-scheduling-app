@@ -6,7 +6,7 @@
 }
 
 .activeTag {
-  font-size: 0.58rem;
+  font-size: var(--text-xs);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -17,5 +17,5 @@
 }
 
 @media (max-width: 640px) {
-  .activeTag { font-size: 0.54rem; padding: 1px 4px; }
+  .activeTag { font-size: 0.55rem; padding: 1px 4px; }
 }

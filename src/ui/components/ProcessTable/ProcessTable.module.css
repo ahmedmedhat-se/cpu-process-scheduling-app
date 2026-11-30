@@ -6,7 +6,7 @@
 
 .headerActions .btn-dashboard {
   padding: 4px 10px;
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
 }
 
 .cellInput {
@@ -17,10 +17,11 @@
   border-radius: 4px;
   color: var(--text-primary);
   font-family: var(--font-mono);
-  font-size: 0.8rem;
+  font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
   text-align: right;
-  transition: border-color 120ms ease-out;
+  transition: border-color var(--duration-fast) var(--ease-out),
+              box-shadow var(--duration-fast) var(--ease-out);
 }
 
 .cellInput:hover:not(:disabled) { border-color: var(--border-strong); }
@@ -57,7 +58,9 @@
   color: var(--text-tertiary);
   font-size: 0.78rem;
   cursor: pointer;
-  transition: color 120ms ease-out, background-color 120ms ease-out, border-color 120ms ease-out;
+  transition: color var(--duration-fast) var(--ease-out),
+              background-color var(--duration-fast) var(--ease-out),
+              border-color var(--duration-fast) var(--ease-out);
 }
 
 .removeButton:hover:not(:disabled) {
@@ -71,11 +74,13 @@
 .emptyRow {
   text-align: center !important;
   color: var(--text-tertiary);
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
   padding: var(--space-6) var(--space-4) !important;
 }
 
-@media (max-width: 640px) {
-  .cellInput { width: 48px; padding: 3px 6px; font-size: 0.75rem; }
-  .headerActions .btn-dashboard { padding: 3px 8px; font-size: 0.68rem; }
+/* Container query for narrow panels */
+@container panel (max-width: 360px) {
+  .cellInput { width: 44px; padding: 3px 5px; font-size: 0.65rem; }
+  .headerActions .btn-dashboard { padding: 3px 6px; font-size: 0.65rem; }
+  .headerActions { gap: 4px; }
 }

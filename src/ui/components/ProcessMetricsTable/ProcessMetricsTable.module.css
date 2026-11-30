@@ -15,6 +15,6 @@
 }
 
 @media (max-width: 640px) {
-  .processCell { gap: 6px; font-size: 0.82rem; }
+  .processCell { gap: 6px; font-size: var(--text-sm); }
   .dot { width: 5px; height: 5px; }
 }
